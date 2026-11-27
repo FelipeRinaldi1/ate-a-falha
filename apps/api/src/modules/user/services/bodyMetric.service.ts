@@ -7,12 +7,14 @@ import {
 	failure,
 	type authenticatedUser,
 	BodyMetricLogic,
+	NutritionLogic,
 } from '@ate-a-falha/shared'
 import { type BodyMetricFull } from '@ate-a-falha/database'
 import type { IBodyMetricRepository } from '../interfaces/bodyMetric.interface.js'
 import type { IUserRepository } from '../interfaces/user.interfaces.js'
 import { UserAccessControlService } from './userAccessControl.service.js'
 import type { INotificationService } from '../../notification/interfaces/notification.interface.js'
+import type { IDietRepository } from '../../nutrition/interfaces/diet.interface.js'
 import { logger } from '../../../config/logger.js'
 
 export class BodyMetricService {
@@ -20,8 +22,67 @@ export class BodyMetricService {
 		private readonly bodyMetricRepository: IBodyMetricRepository,
 		private readonly userRepository: IUserRepository,
 		private readonly accessControl: UserAccessControlService,
-		private readonly notificationService: INotificationService
+		private readonly notificationService: INotificationService,
+		private readonly dietRepository?: IDietRepository
 	) {}
+
+	private async recalculateDietsForWeight(
+		userId: string,
+		newWeight: number,
+		previousWeight?: number
+	): Promise<void> {
+		if (!this.dietRepository || newWeight <= 0) return
+
+		const dietsResult = await this.dietRepository.findAll(userId)
+		if (dietsResult.isFailure()) {
+			logger.warn({ err: dietsResult.error, userId }, 'Failed to fetch diets for weight recalculation')
+			return
+		}
+
+		for (const diet of dietsResult.value) {
+			let proteinPerKg = diet.proteinPerKg
+			let carbPerKg = diet.carbPerKg
+			let fatPerKg = diet.fatPerKg
+
+			if (
+				(proteinPerKg == null || carbPerKg == null || fatPerKg == null) &&
+				previousWeight &&
+				previousWeight > 0
+			) {
+				proteinPerKg = Number((diet.dailyProteinGoal / previousWeight).toFixed(2))
+				carbPerKg = Number((diet.dailyCarbGoal / previousWeight).toFixed(2))
+				fatPerKg = Number((diet.dailyFatGoal / previousWeight).toFixed(2))
+			}
+
+			if (proteinPerKg == null || carbPerKg == null || fatPerKg == null) {
+				continue
+			}
+
+			const goals = NutritionLogic.calculateGoalsFromWeight(newWeight, proteinPerKg, carbPerKg, fatPerKg)
+			if (goals.dailyKcalGoal <= 0) continue
+
+			const updateResult = await this.dietRepository.update(
+				diet.id,
+				{
+					dailyProteinGoal: goals.dailyProteinGoal,
+					dailyCarbGoal: goals.dailyCarbGoal,
+					dailyFatGoal: goals.dailyFatGoal,
+					dailyKcalGoal: goals.dailyKcalGoal,
+					proteinPerKg,
+					carbPerKg,
+					fatPerKg,
+				},
+				userId
+			)
+
+			if (updateResult.isFailure()) {
+				logger.warn(
+					{ err: updateResult.error, userId, dietId: diet.id },
+					'Failed to recalculate diet goals for updated weight'
+				)
+			}
+		}
+	}
 
 	private calculateAge(birthDate: Date): number {
 		const today = new Date()
@@ -40,6 +101,9 @@ export class BodyMetricService {
 		}
 		const user = userResult.value
 
+		const previousListResult = await this.bodyMetricRepository.findAll({ take: 1 }, authUser.id)
+		const previousWeight = previousListResult.isSuccess() ? previousListResult.value[0]?.weight : undefined
+
 		const age = this.calculateAge(user.birthDate)
 		const bmi = BodyMetricLogic.calculateBMI(data.weight, data.height)
 		const bmr = BodyMetricLogic.calculateBMR(user.gender, data.weight, data.height, age)
@@ -50,6 +114,8 @@ export class BodyMetricService {
 		if (result.isFailure()) {
 			return failure(result.error)
 		}
+
+		await this.recalculateDietsForWeight(authUser.id, data.weight, previousWeight)
 
 		const notifResult = await this.notificationService.create(
 			{
@@ -116,6 +182,14 @@ export class BodyMetricService {
 		const result = await this.bodyMetricRepository.update(id, { ...data, bmi, bmr, tdee }, existing.userId)
 
 		if (result.isFailure()) return failure(result.error)
+
+		if (data.weight !== undefined && data.weight !== existing.weight) {
+			const latestResult = await this.bodyMetricRepository.findAll({ take: 1 }, existing.userId)
+			if (latestResult.isSuccess() && latestResult.value[0]?.id === id) {
+				await this.recalculateDietsForWeight(existing.userId, data.weight, existing.weight)
+			}
+		}
+
 		return success(result.value)
 	}
 

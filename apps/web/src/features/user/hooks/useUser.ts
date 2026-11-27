@@ -9,6 +9,7 @@ import type {
 	UserResponseDTO,
 } from '@ate-a-falha/shared'
 import { NOTIFICATION_QUERY_KEYS } from '../../notification/hooks/useNotifications'
+import { NUTRITION_QUERY_KEYS } from '../../nutrition/hooks/useNutrition'
 import type { AxiosError } from 'axios'
 
 export const USER_QUERY_KEYS = {
@@ -38,6 +39,7 @@ export function useCreateBodyMetric(callbacks?: MutationCallbacks) {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.bodyMetricsAll }),
 				queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS.all }),
+				queryClient.invalidateQueries({ queryKey: NUTRITION_QUERY_KEYS.diets }),
 			])
 			await callbacks?.onSuccess?.(data)
 		},
@@ -51,7 +53,10 @@ export function useUpdateBodyMetric(callbacks?: MutationCallbacks) {
 	return useMutation({
 		mutationFn: ({ id, data }: { id: string; data: UpdateBodyMetricDTO }) => userApi.updateBodyMetric(id, data),
 		onSuccess: async (data) => {
-			await queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.bodyMetricsAll })
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.bodyMetricsAll }),
+				queryClient.invalidateQueries({ queryKey: NUTRITION_QUERY_KEYS.diets }),
+			])
 			await callbacks?.onSuccess?.(data)
 		},
 		onError: callbacks?.onError,

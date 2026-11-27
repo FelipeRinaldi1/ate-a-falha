@@ -12,6 +12,36 @@ export class NutritionLogic {
 		}
 	}
 
+	static calculateGoalsFromWeight(
+		weight: number,
+		proteinPerKg: number,
+		carbPerKg: number,
+		fatPerKg: number
+	) {
+		if (weight <= 0) {
+			return {
+				dailyProteinGoal: 0,
+				dailyCarbGoal: 0,
+				dailyFatGoal: 0,
+				dailyKcalGoal: 0,
+			}
+		}
+
+		const dailyProteinGoal = Math.round(proteinPerKg * weight)
+		const dailyCarbGoal = Math.round(carbPerKg * weight)
+		const dailyFatGoal = Math.round(fatPerKg * weight)
+		const dailyKcalGoal = Math.round(
+			this.calculateCalories(dailyProteinGoal, dailyCarbGoal, dailyFatGoal)
+		)
+
+		return {
+			dailyProteinGoal,
+			dailyCarbGoal,
+			dailyFatGoal,
+			dailyKcalGoal,
+		}
+	}
+
 	static normalizeMacrosTo100g(food: CreateFoodDTO, weight: number) {
 		if (weight <= 0) {
 			return {

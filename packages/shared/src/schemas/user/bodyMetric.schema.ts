@@ -5,7 +5,7 @@ export const bodyMetricSchema = z.object({
 	userId: z.uuid(),
 	weight: z.number().positive(),
 	height: z.number().int().positive(),
-	activityLevel: z.number().int().min(0).max(4),
+	activityLevel: z.number().int().min(0).max(2),
 	bodyFat: z.number().nonnegative().max(50).optional().nullable().default(null),
 	muscleRate: z.number().nonnegative().max(100).optional().nullable().default(null),
 	bmi: z.number().nonnegative(),

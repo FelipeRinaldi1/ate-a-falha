@@ -490,4 +490,28 @@ describe('Nutrition Logic tests', () => {
 			})
 		})
 	})
+
+	describe('calculateGoalsFromWeight', () => {
+		test('Should calculate daily macro and calorie goals from weight and g/kg multipliers', () => {
+			// 85 kg: 2.0 g/kg Prot = 170g, 4.0 g/kg Carb = 340g, 1.0 g/kg Fat = 85g
+			// Atwater: 170*4 + 340*4 + 85*9 = 680 + 1360 + 765 = 2805 kcal
+			const result = NutritionLogic.calculateGoalsFromWeight(85, 2.0, 4.0, 1.0)
+			expect(result).toEqual({
+				dailyProteinGoal: 170,
+				dailyCarbGoal: 340,
+				dailyFatGoal: 85,
+				dailyKcalGoal: 2805,
+			})
+		})
+
+		test('Should return zeros when weight <= 0', () => {
+			const result = NutritionLogic.calculateGoalsFromWeight(0, 2.0, 4.0, 1.0)
+			expect(result).toEqual({
+				dailyProteinGoal: 0,
+				dailyCarbGoal: 0,
+				dailyFatGoal: 0,
+				dailyKcalGoal: 0,
+			})
+		})
+	})
 })

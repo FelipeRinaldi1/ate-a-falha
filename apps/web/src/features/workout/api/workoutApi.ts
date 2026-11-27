@@ -109,4 +109,19 @@ export const workoutApi = {
 		const res = await api.get<ExerciseDTO>(`/workout/exercise-catalog/${id}`)
 		return res.data
 	},
+
+	// Workout completion logs (cross-device calendar sync)
+	getWorkoutLogs: async (): Promise<Array<{ id: string; date: string; workoutId?: string | null }>> => {
+		const res = await api.get<Array<{ id: string; date: string; workoutId?: string | null }>>('/workout/logs')
+		return res.data
+	},
+
+	createWorkoutLog: async (data: { date: string; workoutId?: string | null }) => {
+		const res = await api.post<{ id: string; date: string; workoutId?: string | null }>('/workout/logs', data)
+		return res.data
+	},
+
+	deleteWorkoutLog: async (date: string): Promise<void> => {
+		await api.delete(`/workout/logs/${date}`)
+	},
 }

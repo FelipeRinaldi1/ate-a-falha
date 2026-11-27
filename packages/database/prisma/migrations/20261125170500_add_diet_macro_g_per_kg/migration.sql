@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Diet" ADD COLUMN     "carbPerKg" DOUBLE PRECISION,
+ADD COLUMN     "fatPerKg" DOUBLE PRECISION,
+ADD COLUMN     "proteinPerKg" DOUBLE PRECISION;

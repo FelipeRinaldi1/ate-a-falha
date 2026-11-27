@@ -68,9 +68,9 @@ export function DietGoalsPage() {
 
 	const handleOpenEditModal = () => {
 		if (activeDiet && weight > 0) {
-			setProteinGPerKg(Number((activeDiet.dailyProteinGoal / weight).toFixed(1)))
-			setFatGPerKg(Number((activeDiet.dailyFatGoal / weight).toFixed(1)))
-			setCarbGPerKg(Number((activeDiet.dailyCarbGoal / weight).toFixed(1)))
+			setProteinGPerKg(activeDiet.proteinPerKg ?? Number((activeDiet.dailyProteinGoal / weight).toFixed(1)))
+			setFatGPerKg(activeDiet.fatPerKg ?? Number((activeDiet.dailyFatGoal / weight).toFixed(1)))
+			setCarbGPerKg(activeDiet.carbPerKg ?? Number((activeDiet.dailyCarbGoal / weight).toFixed(1)))
 			setFiberGoal(activeDiet.dailyFiberGoal || 25)
 		} else {
 			setProteinGPerKg(2.0)
@@ -82,12 +82,12 @@ export function DietGoalsPage() {
 	}
 
 	// Calculate dynamic goals based on input
-	const calculatedProtein = Number((proteinGPerKg * weight).toFixed(0))
-	const calculatedFat = Number((fatGPerKg * weight).toFixed(0))
-	const calculatedCarb = Number((carbGPerKg * weight).toFixed(0))
-	const calculatedKcal = Math.round(
-		NutritionLogic.calculateCalories(calculatedProtein, calculatedCarb, calculatedFat)
-	)
+	const {
+		dailyProteinGoal: calculatedProtein,
+		dailyCarbGoal: calculatedCarb,
+		dailyFatGoal: calculatedFat,
+		dailyKcalGoal: calculatedKcal,
+	} = NutritionLogic.calculateGoalsFromWeight(weight, proteinGPerKg, carbGPerKg, fatGPerKg)
 
 	const createDietBase = useCreateDiet()
 	const updateDietBase = useUpdateDiet()
@@ -105,6 +105,9 @@ export function DietGoalsPage() {
 				dailyFiberGoal: fiberGoal,
 				dailyWaterGoal: activeDiet?.dailyWaterGoal || 3000,
 				dailyWater: activeDiet?.dailyWater || 0,
+				proteinPerKg: proteinGPerKg,
+				carbPerKg: carbGPerKg,
+				fatPerKg: fatGPerKg,
 			}
 
 			if (activeDiet) {

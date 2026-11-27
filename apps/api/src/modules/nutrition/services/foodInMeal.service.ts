@@ -6,17 +6,80 @@ import {
 	type UpdateFoodLogDTO,
 	failure,
 	Result,
+	NutritionLogic,
 } from '@ate-a-falha/shared'
-import { type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
+import { prisma, type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
 
 import type { IFoodInMealRepository, IFoodLogRepository } from '../interfaces/foodInMeal.interface.js'
 import { NutritionAccessControlService } from './nutritionAccessControl.service.js'
+import type { INotificationService } from '../../notification/interfaces/notification.interface.js'
+import { logger } from '../../../config/logger.js'
 
 export class FoodInMealService {
 	constructor(
 		private readonly foodInMealRepo: IFoodInMealRepository & IFoodLogRepository,
-		private readonly accessControl: NutritionAccessControlService
+		private readonly accessControl: NutritionAccessControlService,
+		private readonly notificationService?: INotificationService
 	) {}
+
+	private async checkCalorieGoalReached(mealLogId: string, authUser: authenticatedUser): Promise<void> {
+		if (!this.notificationService) return
+
+		try {
+			const mealLog = await prisma.mealLog.findUnique({
+				where: { id: mealLogId },
+				include: {
+					dietLog: {
+						include: {
+							meals: {
+								include: {
+									foods: { include: { food: true } },
+								},
+							},
+						},
+					},
+				},
+			})
+			if (!mealLog?.dietLog) return
+
+			const diet = await prisma.diet.findFirst({
+				where: { userId: authUser.id },
+				orderBy: { createdAt: 'asc' },
+			})
+			if (!diet || diet.dailyKcalGoal <= 0) return
+
+			const totals = NutritionLogic.calculateDietMacros(mealLog.dietLog.meals)
+			if (totals.calories < diet.dailyKcalGoal) return
+
+			const startOfDay = new Date()
+			startOfDay.setHours(0, 0, 0, 0)
+
+			const existing = await prisma.notification.findFirst({
+				where: {
+					userId: authUser.id,
+					type: 'DIET',
+					title: 'Meta Calórica Atingida',
+					createdAt: { gte: startOfDay },
+				},
+			})
+			if (existing) return
+
+			const notifResult = await this.notificationService.create(
+				{
+					title: 'Meta Calórica Atingida',
+					message: `Parabéns! Você atingiu sua meta diária de ${diet.dailyKcalGoal} kcal hoje.`,
+					type: 'DIET',
+					link: '/nutrition',
+				},
+				authUser
+			)
+			if (notifResult.isFailure()) {
+				logger.warn({ err: notifResult.error, userId: authUser.id }, 'Failed to create calorie goal notification')
+			}
+		} catch (err) {
+			logger.warn({ err, userId: authUser.id }, 'Error checking calorie goal notification')
+		}
+	}
 
 	async create(
 		mealId: string,
@@ -92,6 +155,8 @@ export class FoodInMealService {
 
 		if (result.isFailure()) return failure(result.error)
 
+		await this.checkCalorieGoalReached(mealLogId, authUser)
+
 		return result
 	}
 
@@ -103,7 +168,11 @@ export class FoodInMealService {
 		const access = Result.combine(await Promise.all(checks))
 		if (access.isFailure()) return failure(access.error)
 
-		return await this.foodInMealRepo.updateLog(id, data, authUser.id)
+		const result = await this.foodInMealRepo.updateLog(id, data, authUser.id)
+		if (result.isSuccess()) {
+			await this.checkCalorieGoalReached(result.value.mealLogId, authUser)
+		}
+		return result
 	}
 
 	async deleteLog(id: string, authUser: authenticatedUser): Promise<Result<void>> {

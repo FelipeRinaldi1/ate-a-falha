@@ -39,7 +39,7 @@ test.describe('Suíte 06: Central de Notificações Reativa (BDD)', () => {
 			await expect(bellButton).toBeVisible()
 			await bellButton.click()
 
-			await expect(page.getByText('Notificações')).toBeVisible()
+			await expect(page.getByText('Notificações', { exact: true })).toBeVisible()
 			await expect(page.getByText('2 novas')).toBeVisible()
 			await expect(page.getByText('Treino Concluído E2E')).toBeVisible()
 			await expect(page.getByText('Meta de Água Atingida E2E')).toBeVisible()
@@ -62,7 +62,7 @@ test.describe('Suíte 06: Central de Notificações Reativa (BDD)', () => {
 		})
 
 		await test.step('E quando clica em Limpar todas, o painel exibe estado vazio e a tabela Notification é esvaziada', async () => {
-			await page.getByRole('button', { name: 'Limpar todas' }).click()
+			await page.getByRole('button', { name: 'Limpar todas as notificações' }).click()
 			await expect(page.getByText('Nenhuma notificação por aqui')).toBeVisible()
 
 			const totalInDb = await prisma.notification.count({

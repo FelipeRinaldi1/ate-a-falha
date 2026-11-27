@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams, useLocation } from 'react-rout
 import { Container, Stack, Text, Button, Center, Loader, Paper, Group, Image, Checkbox, Divider } from '@mantine/core'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { MainLayout } from '../../../components/layout/MainLayout'
-import { usePlanDetail } from '../hooks/useWorkout'
+import { usePlanDetail, useCreateWorkoutLog } from '../hooks/useWorkout'
 import { type WorkoutDTO, type WorkoutExerciseDTO, type SetDTO } from '@ate-a-falha/shared'
 import { getExerciseImageUrl } from '../../../utils/exerciseImage'
 import { useGoBack } from '../../../utils/navigation'
@@ -27,6 +27,7 @@ export function ActiveWorkoutPage() {
 	const goBack = useGoBack('/workout')
 	const { user } = useAuth()
 	const createNotificationMutation = useCreateNotification()
+	const createWorkoutLogMutation = useCreateWorkoutLog()
 	const [activeTimers, setActiveTimers] = useState<Record<string, number>>({})
 
 	const todayKey = new Date().toISOString().slice(0, 10)
@@ -115,6 +116,12 @@ export function ActiveWorkoutPage() {
 	const activeWorkout = workouts.find((w: WorkoutDTO) => w.id === workoutId) || workouts[0]
 
 	const handleFinishWorkout = () => {
+		if (expandedStorageKey) {
+			localStorage.removeItem(expandedStorageKey)
+		}
+		if (checkedStorageKey) {
+			localStorage.removeItem(checkedStorageKey)
+		}
 		if (workoutId) {
 			localStorage.removeItem(`ate-a-falha:active-workout:${workoutId}:expanded`)
 			localStorage.removeItem(`ate-a-falha:active-workout:${workoutId}:checked`)
@@ -128,7 +135,7 @@ export function ActiveWorkoutPage() {
 			link: '/workout',
 		})
 
-		// Mark today's date as completed in localStorage (scoped by user)
+		// Persist today's completed workout in PostgreSQL (cross-device sync) and localStorage cache
 		try {
 			const today = new Date()
 			const year = today.getFullYear()
@@ -136,6 +143,11 @@ export function ActiveWorkoutPage() {
 			const day = String(today.getDate()).padStart(2, '0')
 			const todayStr = `${year}-${month}-${day}`
 			const storageKey = user?.id ? `ate-a-falha:completed-workouts:${user.id}` : 'ate-a-falha:completed-workouts'
+
+			createWorkoutLogMutation.mutate({
+				date: todayStr,
+				workoutId: activeWorkout?.id ?? workoutId ?? null,
+			})
 
 			const saved = localStorage.getItem(storageKey)
 			const completed = saved ? JSON.parse(saved) : {}

@@ -107,11 +107,9 @@ export function NewBodyMetricForm() {
 						label="Nível de atividade - Prefixado"
 						placeholder="Selecione"
 						data={[
-							{ value: '0', label: 'Sedentário' },
-							{ value: '1', label: 'Leve' },
-							{ value: '2', label: 'Moderado' },
-							{ value: '3', label: 'Intenso' },
-							{ value: '4', label: 'Muito intenso' },
+							{ value: '0', label: 'Sedentário ou leve (FAO: 1,55)' },
+							{ value: '1', label: 'Moderadamente ativo (FAO: 1,85)' },
+							{ value: '2', label: 'Vigorosamente ativo (FAO: 2,20)' },
 						]}
 						required
 						{...form.getInputProps('activityLevel')}

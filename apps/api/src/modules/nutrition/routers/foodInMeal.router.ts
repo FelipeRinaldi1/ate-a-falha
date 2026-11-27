@@ -5,13 +5,16 @@ import { FoodInMealService } from '../services/foodInMeal.service.js'
 import { NutritionAccessControlService } from '../services/nutritionAccessControl.service.js'
 import { NutritionAccessControlRepository } from '../repositories/accessControl.repository.js'
 import { ensureAuthenticated } from '@/middlewares/ensureAuthenticated.js'
+import { NotificationRepository } from '../../notification/repositories/notification.repository.js'
+import { NotificationService } from '../../notification/services/notification.service.js'
 
 const foodInMealRouter = Router()
 
 const accessRepo = new NutritionAccessControlRepository()
 const accessServ = new NutritionAccessControlService(accessRepo)
 const foodInMealRepo = new FoodInMealRepository()
-const foodInMealService = new FoodInMealService(foodInMealRepo, accessServ)
+const notificationService = new NotificationService(new NotificationRepository())
+const foodInMealService = new FoodInMealService(foodInMealRepo, accessServ, notificationService)
 const foodInMealController = new FoodInMealController(foodInMealService)
 
 foodInMealRouter.use(ensureAuthenticated)

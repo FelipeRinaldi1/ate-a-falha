@@ -9,6 +9,9 @@ export const dietSchema = z.object({
 	dailyFiberGoal: z.number().int().nonnegative('Fiber goal cannot be negative').default(25),
 	dailyWaterGoal: z.number().int().positive('Water goal must be a positive integer'),
 	dailyWater: z.number().int().nonnegative('Water must be a nonnegative integer'),
+	proteinPerKg: z.number().nonnegative('Protein per kg cannot be negative').nullable().optional(),
+	carbPerKg: z.number().nonnegative('Carb per kg cannot be negative').nullable().optional(),
+	fatPerKg: z.number().nonnegative('Fat per kg cannot be negative').nullable().optional(),
 	userId: z.uuid('Invalid User ID format'),
 	isExported: z.boolean().default(false),
 	createdAt: z.date(),
@@ -24,6 +27,9 @@ export const createDietSchema = dietSchema.pick({
 	dailyFiberGoal: true,
 	dailyWaterGoal: true,
 	dailyWater: true,
+	proteinPerKg: true,
+	carbPerKg: true,
+	fatPerKg: true,
 	isExported: true,
 })
 

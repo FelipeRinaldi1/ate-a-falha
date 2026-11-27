@@ -2,10 +2,27 @@ import { test, expect } from '../fixtures/auth.fixture'
 import { prisma } from '../fixtures/db.helper'
 
 test.describe('Suíte 02: Evolução Corporal e Recálculo Metabólico (BDD)', () => {
-	test('Deve registrar nova pesagem pelo frontend, atualizar IMC/TMB/TDEE no Perfil, renderizar gráficos e disparar notificação no BD', async ({
+	test('Deve registrar nova pesagem pelo frontend, atualizar IMC/TMB/TDEE no Perfil, recalcular metas da dieta em g/kg, renderizar gráficos e disparar notificação no BD', async ({
 		page,
 		authUser,
 	}) => {
+		const initialDiet = await prisma.diet.create({
+			data: {
+				userId: authUser.id,
+				name: 'Dieta Auto Recálculo E2E',
+				dailyKcalGoal: 2640,
+				dailyProteinGoal: 160,
+				dailyCarbGoal: 320,
+				dailyFatGoal: 80,
+				dailyFiberGoal: 30,
+				dailyWaterGoal: 3000,
+				dailyWater: 0,
+				proteinPerKg: 2.0,
+				carbPerKg: 4.0,
+				fatPerKg: 1.0,
+			},
+		})
+
 		await test.step('Dado que o usuário autenticado visualiza suas métricas iniciais em /profile', async () => {
 			await page.goto('/profile')
 			await expect(page.getByText(authUser.name)).toBeVisible()
@@ -43,6 +60,16 @@ test.describe('Suíte 02: Evolução Corporal e Recálculo Metabólico (BDD)', (
 			expect(metricsInDb.length).toBe(2)
 			expect(metricsInDb[0].weight).toBe(85)
 			expect(metricsInDb[0].bmi).toBeCloseTo(26.23, 1)
+
+			// Verifica recálculo automático das metas da dieta com base nos multiplicadores g/kg para 85 kg
+			// 85 kg -> 170g P, 340g C, 85g F -> 170*4 + 340*4 + 85*9 = 2805 kcal
+			const recalculatedDiet = await prisma.diet.findUnique({
+				where: { id: initialDiet.id },
+			})
+			expect(recalculatedDiet?.dailyProteinGoal).toBe(170)
+			expect(recalculatedDiet?.dailyCarbGoal).toBe(340)
+			expect(recalculatedDiet?.dailyFatGoal).toBe(85)
+			expect(recalculatedDiet?.dailyKcalGoal).toBe(2805)
 
 			// Verifica se o gatilho de notificação de evolução corporal disparou no banco
 			const metricNotif = await prisma.notification.findFirst({

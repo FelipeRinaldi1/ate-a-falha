@@ -25,7 +25,7 @@ import { useBodyMetrics, useUpdateProfile, useChangePassword } from '../hooks/us
 import { BodyMetricLogic } from '@ate-a-falha/shared'
 import { useNavigate } from 'react-router-dom'
 
-const activityLevelLabels = ['Sedentário', 'Leve', 'Moderado', 'Intenso', 'Muito intenso']
+const activityLevelLabels = ['Sedentário ou leve', 'Moderadamente ativo', 'Vigorosamente ativo']
 
 const getBmiCategory = (bmi: number) => {
 	if (bmi < 18.5) return { label: 'Abaixo do peso', color: 'blue' }

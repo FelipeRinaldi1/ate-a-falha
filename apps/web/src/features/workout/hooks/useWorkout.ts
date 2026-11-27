@@ -11,6 +11,7 @@ export const WORKOUT_QUERY_KEYS = {
 		['exercise-catalog-infinite', search, category, muscle] as const,
 	exerciseDetail: (id?: string) => ['exercise', id] as const,
 	exportPlan: (id?: string) => ['export-plan', id] as const,
+	logs: ['workout-logs'] as const,
 }
 
 export function usePlans() {
@@ -145,6 +146,33 @@ export function useReplaceSets(planId?: string) {
 			if (planId) {
 				queryClient.invalidateQueries({ queryKey: WORKOUT_QUERY_KEYS.planDetail(planId) })
 			}
+		},
+	})
+}
+
+export function useWorkoutLogs() {
+	return useQuery({
+		queryKey: WORKOUT_QUERY_KEYS.logs,
+		queryFn: workoutApi.getWorkoutLogs,
+	})
+}
+
+export function useCreateWorkoutLog() {
+	const queryClient = useQueryClient()
+	return useMutation({
+		mutationFn: (data: { date: string; workoutId?: string | null }) => workoutApi.createWorkoutLog(data),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: WORKOUT_QUERY_KEYS.logs })
+		},
+	})
+}
+
+export function useDeleteWorkoutLog() {
+	const queryClient = useQueryClient()
+	return useMutation({
+		mutationFn: (date: string) => workoutApi.deleteWorkoutLog(date),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: WORKOUT_QUERY_KEYS.logs })
 		},
 	})
 }

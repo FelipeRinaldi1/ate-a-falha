@@ -10,6 +10,7 @@ import { UserAccessControlRepository } from '../repositories/accessControl.repos
 import { UserAccessControlService } from '../services/userAccessControl.service.js'
 import { NotificationRepository } from '../../notification/repositories/notification.repository.js'
 import { NotificationService } from '../../notification/services/notification.service.js'
+import { DietRepository } from '../../nutrition/repositories/diet.repository.js'
 
 const userRouter = Router()
 const userRepo = new UserRepository()
@@ -21,7 +22,8 @@ const bodyMetricService = new BodyMetricService(
 	new BodyMetricRepository(),
 	userRepo,
 	accessService,
-	notificationService
+	notificationService,
+	new DietRepository()
 )
 const userService = new UserService(userRepo, authRepo, bodyMetricService)
 const userController = new UserController(userService)

@@ -39,7 +39,7 @@ describe('Body Metric Tests', () => {
 				.send({
 					weight: 80,
 					height: 180,
-					activityLevel: 3,
+					activityLevel: 1,
 					bodyFat: 15,
 					muscleRate: 40,
 				})
@@ -47,7 +47,45 @@ describe('Body Metric Tests', () => {
 			expect(result.status).toBe(201)
 			expect(result.body.bmi).toBe(24.7)
 			expect(result.body.bmr).toBe(1800)
-			expect(result.body.tdee).toBe(3105)
+			// FAO level 1 (1.85): 1800 * 1.85 = 3330
+			expect(result.body.tdee).toBe(3330)
+		})
+
+		test('Should automatically recalculate diet macronutrients and calories from g/kg when registering a new weight', async () => {
+			const diet = await prisma.diet.create({
+				data: {
+					userId: userContext.user.id,
+					name: 'Dieta g/kg Auto',
+					dailyKcalGoal: 2640,
+					dailyProteinGoal: 160,
+					dailyCarbGoal: 320,
+					dailyFatGoal: 80,
+					dailyFiberGoal: 30,
+					dailyWaterGoal: 3000,
+					dailyWater: 0,
+					proteinPerKg: 2.0,
+					carbPerKg: 4.0,
+					fatPerKg: 1.0,
+				},
+			})
+
+			const result = await request(app)
+				.post(`${BASE_API_URL}/users/body-metrics`)
+				.set('Cookie', userContext.cookie || '')
+				.send({
+					weight: 90,
+					height: 180,
+					activityLevel: 2,
+				})
+
+			expect(result.status).toBe(201)
+
+			const updatedDiet = await prisma.diet.findUnique({ where: { id: diet.id } })
+			// 90 kg: 2.0*90=180g P, 4.0*90=360g C, 1.0*90=90g F -> 180*4 + 360*4 + 90*9 = 2970 kcal
+			expect(updatedDiet?.dailyProteinGoal).toBe(180)
+			expect(updatedDiet?.dailyCarbGoal).toBe(360)
+			expect(updatedDiet?.dailyFatGoal).toBe(90)
+			expect(updatedDiet?.dailyKcalGoal).toBe(2970)
 		})
 		test('Should not create a BodyMetric with invalid data', async () => {
 			const invalidData = {
@@ -183,7 +221,8 @@ describe('Body Metric Tests', () => {
 			expect(result.status).toBe(200)
 			expect(result.body.bmi).toBe(26.3)
 			expect(result.body.bmr).toBe(1931)
-			expect(result.body.tdee).toBe(2993)
+			// FAO level 2 (2.20): 1931 * 2.20 = 4248.2 -> 4248
+			expect(result.body.tdee).toBe(4248)
 		})
 	})
 

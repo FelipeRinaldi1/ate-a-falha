@@ -129,10 +129,15 @@ test.describe('Suíte 03: Ciclo Completo de Treino — Criação, Persistência 
 			// Verifica persistência em localStorage antes e após reload da página
 			await page.reload()
 			await expect(page.getByText('90 kg')).toBeVisible()
+			await expect(page.locator('input[type="checkbox"]:checked')).toHaveCount(1)
 
-			const savedChecked = await page.evaluate((wId) => {
-				return localStorage.getItem(`ate-a-falha:active-workout:${wId}:checked`)
-			}, createdWorkoutId)
+			const savedChecked = await page.evaluate(
+				({ uId, wId }) => {
+					const todayKey = new Date().toISOString().slice(0, 10)
+					return localStorage.getItem(`ate-a-falha:active-workout:${uId}:${wId}:${todayKey}:checked`)
+				},
+				{ uId: authUser.id, wId: createdWorkoutId }
+			)
 			expect(savedChecked).toBeTruthy()
 			expect(Object.values(JSON.parse(savedChecked!)).some(Boolean)).toBe(true)
 
@@ -147,6 +152,17 @@ test.describe('Suíte 03: Ciclo Completo de Treino — Criação, Persistência 
 			}, authUser.id)
 			expect(completedMap).toBeTruthy()
 			expect(Object.values(JSON.parse(completedMap!)).some(Boolean)).toBe(true)
+
+			await expect
+				.poll(async () => {
+					return prisma.workoutLog.findFirst({
+						where: {
+							userId: authUser.id,
+							workoutId: createdWorkoutId,
+						},
+					})
+				})
+				.not.toBeNull()
 
 			await expect
 				.poll(async () => {

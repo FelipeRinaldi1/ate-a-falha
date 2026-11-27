@@ -32,9 +32,10 @@ export class BodyMetricLogic {
 		if (bmr <= 0) {
 			return 0
 		}
-		const levels = [1.2, 1.375, 1.55, 1.725, 1.9]
 
-		const multiplier = levels[activityLevel] ?? 1.2
+		const levels = [1.55, 1.85, 2.2]
+
+		const multiplier = levels[activityLevel] ?? 1.55
 
 		const result = bmr * multiplier
 

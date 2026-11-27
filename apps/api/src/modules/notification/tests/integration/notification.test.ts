@@ -6,6 +6,7 @@ import { setupTestUser, cleanupTestUser } from '../../../../tests/auth.helper.js
 import { setupTestNotification } from '../helpers/notification.helper.js'
 import { overrideNotificationMock } from '../mocks/notification.mock.js'
 import { NotificationDTO, NotificationListResponseDTO } from '@ate-a-falha/shared'
+import { prisma } from '@ate-a-falha/database'
 
 describe('Notification Module Integration Tests', () => {
 	let userContext: Awaited<ReturnType<typeof setupTestUser>>
@@ -416,6 +417,116 @@ describe('Notification Module Integration Tests', () => {
 		test('Should return 401 when unauthenticated', async () => {
 			const res = await request(app).delete(`${BASE_API_URL}/notifications`)
 			expect(res.status).toBe(401)
+		})
+	})
+
+	describe('Meal & Calorie Goal Automated Notifications', () => {
+		test('Should trigger calorie goal notification once when reaching 100% of dailyKcalGoal', async () => {
+			await prisma.diet.create({
+				data: {
+					userId: userContext.user.id,
+					name: 'Dieta Teste Kcal',
+					dailyKcalGoal: 500,
+					dailyProteinGoal: 50,
+					dailyCarbGoal: 50,
+					dailyFatGoal: 10,
+					dailyFiberGoal: 20,
+					dailyWaterGoal: 3000,
+					dailyWater: 0,
+				},
+			})
+
+			const food = await prisma.food.create({
+				data: {
+					userId: userContext.user.id,
+					name: 'Refeição Teste 600kcal',
+					calories: 600,
+					protein: 50,
+					carbohydrate: 50,
+					lipids: 20,
+					fiber: 5,
+				},
+			})
+
+			const dietLog = await prisma.dietLog.create({
+				data: {
+					userId: userContext.user.id,
+					date: new Date(),
+					waterIntake: 0,
+				},
+			})
+
+			const mealLog = await prisma.mealLog.create({
+				data: {
+					dietLogId: dietLog.id,
+					name: 'Almoço',
+					time: '12:00',
+					orderIndex: 0,
+				},
+			})
+
+			const firstAdd = await request(app)
+				.post(`${BASE_API_URL}/nutrition/meal-logs/${mealLog.id}/foods`)
+				.set('Cookie', userContext.cookie || '')
+				.send({ foodId: food.id, quantity: 100 })
+			expect(firstAdd.status).toBe(201)
+
+			// Second addition should not duplicate the notification on the same day
+			await request(app)
+				.post(`${BASE_API_URL}/nutrition/meal-logs/${mealLog.id}/foods`)
+				.set('Cookie', userContext.cookie || '')
+				.send({ foodId: food.id, quantity: 50 })
+
+			const kcalNotifs = await prisma.notification.findMany({
+				where: {
+					userId: userContext.user.id,
+					type: 'DIET',
+					title: 'Meta Calórica Atingida',
+				},
+			})
+			expect(kcalNotifs).toHaveLength(1)
+		})
+
+		test('Should generate due meal-time reminder once when meal.time has passed and meal was not logged today', async () => {
+			await prisma.diet.create({
+				data: {
+					userId: userContext.user.id,
+					name: 'Dieta com Horário',
+					dailyKcalGoal: 2000,
+					dailyProteinGoal: 150,
+					dailyCarbGoal: 200,
+					dailyFatGoal: 60,
+					dailyFiberGoal: 25,
+					dailyWaterGoal: 3000,
+					dailyWater: 0,
+					meals: {
+						create: {
+							name: 'Café da Manhã',
+							time: '00:01',
+							orderIndex: 0,
+						},
+					},
+				},
+			})
+
+			const firstFetch = await request(app)
+				.get(`${BASE_API_URL}/notifications`)
+				.set('Cookie', userContext.cookie || '')
+			expect(firstFetch.status).toBe(200)
+
+			// Calling again should not duplicate the reminder
+			await request(app)
+				.get(`${BASE_API_URL}/notifications`)
+				.set('Cookie', userContext.cookie || '')
+
+			const reminders = await prisma.notification.findMany({
+				where: {
+					userId: userContext.user.id,
+					type: 'DIET',
+					title: 'Hora da refeição: Café da Manhã',
+				},
+			})
+			expect(reminders).toHaveLength(1)
 		})
 	})
 })

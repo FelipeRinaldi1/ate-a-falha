@@ -21,7 +21,7 @@ import { type WorkoutDTO } from '@ate-a-falha/shared'
 import { CalendarSelector } from '../../../components/CalendarSelector'
 import { getExerciseImageUrl } from '../../../utils/exerciseImage'
 import { useAuth } from '../../user/hooks/useAuth'
-import { usePlans, useRandomExercises } from '../hooks/useWorkout'
+import { usePlans, useRandomExercises, useWorkoutLogs, useCreateWorkoutLog, useDeleteWorkoutLog } from '../hooks/useWorkout'
 
 export function WorkoutDashboardPage() {
 	const navigate = useNavigate()
@@ -29,7 +29,11 @@ export function WorkoutDashboardPage() {
 	const [selectedDate, setSelectedDate] = useState<Date>(new Date())
 	const storageKey = user?.id ? `ate-a-falha:completed-workouts:${user.id}` : 'ate-a-falha:completed-workouts'
 
-	// Completed workouts state stored in localStorage scoped by user (YYYY-MM-DD -> boolean)
+	const { data: workoutLogs = [] } = useWorkoutLogs()
+	const createWorkoutLogMutation = useCreateWorkoutLog()
+	const deleteWorkoutLogMutation = useDeleteWorkoutLog()
+
+	// Completed workouts synced from PostgreSQL (with localStorage cache for immediate render)
 	const [completedWorkouts, setCompletedWorkouts] = useState<Record<string, boolean>>(() => {
 		try {
 			const saved = localStorage.getItem(storageKey)
@@ -40,20 +44,30 @@ export function WorkoutDashboardPage() {
 	})
 
 	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(storageKey)
-			setCompletedWorkouts(saved ? JSON.parse(saved) : {})
-		} catch {
-			setCompletedWorkouts({})
+		const fromServer: Record<string, boolean> = {}
+		for (const log of workoutLogs) {
+			fromServer[log.date] = true
 		}
-	}, [storageKey])
+		setCompletedWorkouts(fromServer)
+		try {
+			localStorage.setItem(storageKey, JSON.stringify(fromServer))
+		} catch {
+			// ignore storage errors
+		}
+	}, [workoutLogs, storageKey])
 
 	const toggleDayCompleted = (dateStr: string) => {
+		const nextState = !completedWorkouts[dateStr]
 		setCompletedWorkouts((prev) => {
-			const updated = { ...prev, [dateStr]: !prev[dateStr] }
+			const updated = { ...prev, [dateStr]: nextState }
 			localStorage.setItem(storageKey, JSON.stringify(updated))
 			return updated
 		})
+		if (nextState) {
+			createWorkoutLogMutation.mutate({ date: dateStr })
+		} else {
+			deleteWorkoutLogMutation.mutate(dateStr)
+		}
 	}
 
 	const { data: plans = [], isLoading: isLoadingPlans } = usePlans()

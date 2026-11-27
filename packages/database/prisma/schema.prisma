@@ -47,6 +47,7 @@ model User {
 
   bodyMetrics BodyMetric[]
   dietLogs    DietLog[]
+  workoutLogs WorkoutLog[]
   notifications Notification[]
 
   createdAt DateTime @default(now())
@@ -98,6 +99,9 @@ model Diet {
   dailyFatGoal     Int
   dailyFiberGoal   Int    @default(25)
   dailyWaterGoal   Int
+  proteinPerKg     Float?
+  carbPerKg        Float?
+  fatPerKg         Float?
   
   dailyWater       Int
   isExported       Boolean @default(false)
@@ -243,10 +247,25 @@ model Workout {
   planId String
 
   workoutExercises WorkoutExercise[]
+  workoutLogs      WorkoutLog[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+}
+
+model WorkoutLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutId String?
+  workout   Workout? @relation(fields: [workoutId], references: [id], onDelete: SetNull)
+  date      String   @db.VarChar(10)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
 }
 
 model WorkoutExercise {
