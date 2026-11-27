@@ -7,7 +7,7 @@ import {
 	failure,
 	type authenticatedUser,
 } from '@ate-a-falha/shared'
-import { prisma, type NotificationFull } from '@ate-a-falha/database'
+import { type NotificationFull } from '@ate-a-falha/database'
 import type { INotificationRepository, INotificationService } from '../interfaces/notification.interface.js'
 import { logger } from '../../../config/logger.js'
 
@@ -16,12 +16,8 @@ export class NotificationService implements INotificationService {
 
 	private async syncDueMealReminders(authUser: authenticatedUser): Promise<void> {
 		try {
-			const diet = await prisma.diet.findFirst({
-				where: { userId: authUser.id },
-				include: { meals: true },
-				orderBy: { createdAt: 'asc' },
-			})
-			if (!diet || diet.meals.length === 0) return
+			const meals = await this.notificationRepository.findUserDietMeals(authUser.id)
+			if (meals.length === 0) return
 
 			const now = new Date()
 			const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -29,32 +25,21 @@ export class NotificationService implements INotificationService {
 			startOfDay.setHours(0, 0, 0, 0)
 			const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 
-			const todayDietLog = await prisma.dietLog.findUnique({
-				where: {
-					userId_date: {
-						userId: authUser.id,
-						date: todayDate,
-					},
-				},
-				include: { meals: true },
-			})
-			const loggedMealNames = new Set((todayDietLog?.meals || []).map((m) => m.name.trim().toLowerCase()))
+			const loggedMeals = await this.notificationRepository.findLoggedMealNamesForDate(authUser.id, todayDate)
+			const loggedMealNames = new Set(loggedMeals.map((name) => name.trim().toLowerCase()))
 
-			for (const meal of diet.meals) {
+			for (const meal of meals) {
 				if (!/^\d{2}:\d{2}$/.test(meal.time)) continue
 				if (meal.time > currentHHMM) continue
 				if (loggedMealNames.has(meal.name.trim().toLowerCase())) continue
 
 				const title = `Hora da refeição: ${meal.name}`
-				const existing = await prisma.notification.findFirst({
-					where: {
-						userId: authUser.id,
-						type: 'DIET',
-						title,
-						createdAt: { gte: startOfDay },
-					},
-				})
-				if (existing) continue
+				const alreadyNotified = await this.notificationRepository.hasDietNotificationSince(
+					authUser.id,
+					title,
+					startOfDay
+				)
+				if (alreadyNotified) continue
 
 				await this.notificationRepository.create(
 					{

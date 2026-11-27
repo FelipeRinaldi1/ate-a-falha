@@ -133,4 +133,38 @@ export class NotificationRepository implements INotificationRepository {
 		)
 		return result
 	}
+
+	async findUserDietMeals(userId: string): Promise<Array<{ name: string; time: string }>> {
+		const diet = await prisma.diet.findFirst({
+			where: { userId },
+			include: { meals: true },
+			orderBy: { createdAt: 'asc' },
+		})
+		return (diet?.meals ?? []).map((meal) => ({ name: meal.name, time: meal.time }))
+	}
+
+	async findLoggedMealNamesForDate(userId: string, date: Date): Promise<string[]> {
+		const dietLog = await prisma.dietLog.findUnique({
+			where: {
+				userId_date: {
+					userId,
+					date,
+				},
+			},
+			include: { meals: true },
+		})
+		return (dietLog?.meals ?? []).map((meal) => meal.name)
+	}
+
+	async hasDietNotificationSince(userId: string, title: string, since: Date): Promise<boolean> {
+		const existing = await prisma.notification.findFirst({
+			where: {
+				userId,
+				type: 'DIET',
+				title,
+				createdAt: { gte: since },
+			},
+		})
+		return Boolean(existing)
+	}
 }

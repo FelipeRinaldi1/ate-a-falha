@@ -20,4 +20,7 @@ export interface INotificationRepository {
 	markAllAsRead(userId: string): Promise<Result<{ count: number }>>
 	delete(id: string, userId: string): Promise<Result<void>>
 	deleteAll(userId: string): Promise<Result<{ count: number }>>
+	findUserDietMeals(userId: string): Promise<Array<{ name: string; time: string }>>
+	findLoggedMealNamesForDate(userId: string, date: Date): Promise<string[]>
+	hasDietNotificationSince(userId: string, title: string, since: Date): Promise<boolean>
 }
