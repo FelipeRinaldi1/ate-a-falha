@@ -8,7 +8,7 @@ import {
 	Result,
 	NutritionLogic,
 } from '@ate-a-falha/shared'
-import { prisma, type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
+import { type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
 
 import type { IFoodInMealRepository, IFoodLogRepository } from '../interfaces/foodInMeal.interface.js'
 import { NutritionAccessControlService } from './nutritionAccessControl.service.js'
@@ -26,48 +26,25 @@ export class FoodInMealService {
 		if (!this.notificationService) return
 
 		try {
-			const mealLog = await prisma.mealLog.findUnique({
-				where: { id: mealLogId },
-				include: {
-					dietLog: {
-						include: {
-							meals: {
-								include: {
-									foods: { include: { food: true } },
-								},
-							},
-						},
-					},
-				},
-			})
-			if (!mealLog?.dietLog) return
+			const dietLogMeals = await this.foodInMealRepo.findDietLogMealsByMealLogId(mealLogId)
+			if (!dietLogMeals) return
 
-			const diet = await prisma.diet.findFirst({
-				where: { userId: authUser.id },
-				orderBy: { createdAt: 'asc' },
-			})
-			if (!diet || diet.dailyKcalGoal <= 0) return
+			const dailyKcalGoal = await this.foodInMealRepo.findLatestDietCalorieGoal(authUser.id)
+			if (!dailyKcalGoal || dailyKcalGoal <= 0) return
 
-			const totals = NutritionLogic.calculateDietMacros(mealLog.dietLog.meals)
-			if (totals.calories < diet.dailyKcalGoal) return
+			const totals = NutritionLogic.calculateDietMacros(dietLogMeals)
+			if (totals.calories < dailyKcalGoal) return
 
 			const startOfDay = new Date()
 			startOfDay.setHours(0, 0, 0, 0)
 
-			const existing = await prisma.notification.findFirst({
-				where: {
-					userId: authUser.id,
-					type: 'DIET',
-					title: 'Meta Calórica Atingida',
-					createdAt: { gte: startOfDay },
-				},
-			})
-			if (existing) return
+			const alreadyNotified = await this.foodInMealRepo.hasCalorieGoalNotificationSince(authUser.id, startOfDay)
+			if (alreadyNotified) return
 
 			const notifResult = await this.notificationService.create(
 				{
 					title: 'Meta Calórica Atingida',
-					message: `Parabéns! Você atingiu sua meta diária de ${diet.dailyKcalGoal} kcal hoje.`,
+					message: `Parabéns! Você atingiu sua meta diária de ${dailyKcalGoal} kcal hoje.`,
 					type: 'DIET',
 					link: '/nutrition',
 				},

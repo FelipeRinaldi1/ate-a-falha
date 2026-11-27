@@ -5,7 +5,7 @@ import {
 	type UpdateFoodLogDTO,
 	type Result,
 } from '@ate-a-falha/shared'
-import { type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
+import { type DietLogFull, type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
 
 export interface IFoodInMealRepository {
 	create(mealId: string, foodId: string, data: CreateFoodInMealDTO, userId: string): Promise<Result<FoodInMealFull>>
@@ -29,4 +29,10 @@ export interface IFoodLogRepository {
 	updateLog(id: string, data: UpdateFoodLogDTO, userId: string): Promise<Result<FoodLogFull>>
 
 	deleteLog(id: string, userId: string): Promise<Result<void>>
+
+	findDietLogMealsByMealLogId(mealLogId: string): Promise<DietLogFull['meals'] | null>
+
+	findLatestDietCalorieGoal(userId: string): Promise<number | null>
+
+	hasCalorieGoalNotificationSince(userId: string, since: Date): Promise<boolean>
 }

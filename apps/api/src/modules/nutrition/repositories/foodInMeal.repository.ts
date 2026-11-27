@@ -6,7 +6,7 @@ import {
 	type CreateFoodLogDTO,
 	type UpdateFoodLogDTO,
 } from '@ate-a-falha/shared'
-import { type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
+import { type DietLogFull, type FoodInMealFull, type FoodLogFull } from '@ate-a-falha/database'
 import { prisma, safeCall } from '@ate-a-falha/database'
 
 export class FoodInMealRepository implements IFoodInMealRepository, IFoodLogRepository {
@@ -160,5 +160,44 @@ export class FoodInMealRepository implements IFoodInMealRepository, IFoodLogRepo
 		if (result.isFailure()) return failure(result.error)
 
 		return success(undefined)
+	}
+
+	async findDietLogMealsByMealLogId(mealLogId: string): Promise<DietLogFull['meals'] | null> {
+		const mealLog = await prisma.mealLog.findUnique({
+			where: { id: mealLogId },
+			include: {
+				dietLog: {
+					include: {
+						meals: {
+							include: {
+								foods: { include: { food: true } },
+							},
+						},
+					},
+				},
+			},
+		})
+		return mealLog?.dietLog?.meals ?? null
+	}
+
+	async findLatestDietCalorieGoal(userId: string): Promise<number | null> {
+		const diet = await prisma.diet.findFirst({
+			where: { userId },
+			orderBy: { createdAt: 'desc' },
+			select: { dailyKcalGoal: true },
+		})
+		return diet?.dailyKcalGoal ?? null
+	}
+
+	async hasCalorieGoalNotificationSince(userId: string, since: Date): Promise<boolean> {
+		const existing = await prisma.notification.findFirst({
+			where: {
+				userId,
+				type: 'DIET',
+				title: 'Meta Calórica Atingida',
+				createdAt: { gte: since },
+			},
+		})
+		return Boolean(existing)
 	}
 }
