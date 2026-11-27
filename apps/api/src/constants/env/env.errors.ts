@@ -1,7 +1,7 @@
 export const ENV_ERRORS = {
 	FATAL_ERROR: 'Fatal Error: Invalid environment variables configuration. Server cannot start.',
 
-	INVALID_VARIABRLES: 'Invalid environment variables: ',
+	INVALID_VARIABLES: 'Invalid environment variables: ',
 	REQUIRED: 'This environment variable is mandatory.',
 	INVALID_NUMBER: 'This variable must be a valid number.',
 	INVALID_URL: 'This variable must be a valid URL.',

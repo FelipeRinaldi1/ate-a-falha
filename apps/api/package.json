@@ -2,7 +2,7 @@
 	"name": "@ate-a-falha/api",
 	"version": "1.0.0",
 	"description": "",
-	"main": "index.js",
+	"main": "./dist/server.js",
 	"keywords": [],
 	"author": "",
 	"license": "ISC",
@@ -42,11 +42,5 @@
 		"tsc-alias": "^1.8.10",
 		"vite-tsconfig-paths": "^6.1.1",
 		"vitest": "^4.1.6"
-	},
-	"lint-staged": {
-		"*.ts": [
-			"npm run test -- --run",
-			"npm run build"
-		]
 	}
 }

@@ -1,4 +1,5 @@
 import { ENV } from './config/env.js'
+import { logger } from './config/logger.js'
 import app from './app.js'
 import { prisma } from '@ate-a-falha/database'
 
@@ -11,21 +12,21 @@ async function main() {
 	} catch {}
 
 	const server = app.listen(PORT, () => {
-		console.log(`Server running on port ${PORT}`)
+		logger.info(`Server running on port ${PORT}`)
 	})
 
 	const shutdown = async (signal: string) => {
-		console.log(`\n${signal} signal received. Starting graceful shutdown...`)
+		logger.info(`${signal} signal received. Starting graceful shutdown...`)
 
 		server.close(async () => {
-			console.log('HTTP server closed.')
+			logger.info('HTTP server closed.')
 			await prisma.$disconnect()
-			console.log('Database connection closed.')
+			logger.info('Database connection closed.')
 			process.exit(0)
 		})
 
 		setTimeout(() => {
-			console.error('Could not close connections in time, forcefully shutting down')
+			logger.error('Could not close connections in time, forcefully shutting down')
 			process.exit(1)
 		}, 9000)
 	}
@@ -34,7 +35,7 @@ async function main() {
 	process.on('SIGINT', () => shutdown('SIGINT'))
 }
 
-main().catch((e: any) => {
-	console.error(e.message)
+main().catch((e: unknown) => {
+	logger.error({ err: e }, 'Failed to start server')
 	process.exit(1)
 })

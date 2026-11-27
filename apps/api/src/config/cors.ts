@@ -1,5 +1,6 @@
 import { CorsOptions } from 'cors'
 import { ENV } from './env.js'
+import { logger } from './logger.js'
 
 const allowedOrigins = ENV.CORS_ORIGIN.split(',')
 	.map((o) => o.trim().replace(/\/$/, ''))
@@ -32,7 +33,7 @@ export const corsOptions: CorsOptions = {
 		if (isExplicitlyAllowed || isLocalDevAllowed) {
 			callback(null, true)
 		} else {
-			console.warn(`[CORS] Blocked request. Origin not allowed: ${origin}`)
+			logger.warn({ origin }, '[CORS] Blocked request. Origin not allowed')
 			callback(null, false)
 		}
 	},

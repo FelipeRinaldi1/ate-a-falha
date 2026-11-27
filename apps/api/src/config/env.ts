@@ -40,7 +40,7 @@ const envSchema = z.object({
 const _env = envSchema.safeParse(process.env)
 
 if (!_env.success) {
-	console.error(`${ENV_ERRORS.INVALID_VARIABRLES}:`, z.treeifyError(_env.error))
+	console.error(`${ENV_ERRORS.INVALID_VARIABLES}:`, z.treeifyError(_env.error))
 
 	throw new Error(ENV_ERRORS.FATAL_ERROR)
 }
