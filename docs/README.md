@@ -1,17 +1,23 @@
-# Documentação do sistema
+# Documentação — Até a Falha
 
-Esta pasta reúne a documentação técnica do Até a Falha. A ideia é explicar como o sistema é organizado, como os dados são modelados e quais rotas a API expõe, sem rodeios.
+Documentação enxuta focada no que o código sozinho não explica: **visão geral**, **operação** e **decisões de arquitetura (ADRs)**.
 
-## Índice
+## Guias
 
-- [Manual do usuário](manual-do-usuario.md): guia passo a passo das telas de treino, nutrição, perfil e compartilhamento.
-- [Arquitetura](arquitetura.md): divisão do monorepo, organização interna do front e do back, compartilhamento de regras e fluxo das requisições.
-- [Frontend](frontend.md): stack web, providers, cliente Axios, organização por features e roteamento.
-- [Packages](packages.md): funcionamento de `@ate-a-falha/shared` e `@ate-a-falha/database`.
-- [Banco de dados](banco-de-dados.md): modelos do Prisma, relacionamentos entre treino, nutrição e usuário, configuração de conexão e comandos do dia a dia.
-- [API](api.md): autenticação via JWT, tratamento de erros, health check e lista de endpoints por módulo.
-- [Pipeline e dados](pipeline.md): camadas bronze/silver/gold em `data/` e scripts Python em `pipeline/`.
+- [Arquitetura](architecture.md): mapa do monorepo, camadas da API/Web e fluxo de requisição.
+- [Operação](operations.md): testes (unitários, integração, performance e E2E), pipeline de dados e deploy.
+- [Manual do usuário](manual-do-usuario.md): guia funcional das telas de treino, nutrição, perfil e compartilhamento.
 
-## Onde começar
+## ADRs (Architecture Decision Records)
 
-Se você acabou de clonar o repositório e quer subir o projeto localmente, siga o passo a passo da seção de configuração no [README principal](../README.md). Se precisar alterar regras de negócio, schemas ou endpoints, comece lendo [Arquitetura](arquitetura.md) para saber em qual workspace cada peça mora.
+Registros curtos (≤ 30 linhas) usando o [template](adr/template.md):
+
+| # | Decisão | Status |
+| --- | --- | --- |
+| [001](adr/001-monorepo-shared-packages.md) | Monorepo npm com pacotes `@ate-a-falha/shared` e `@ate-a-falha/database` | Aceito |
+| [002](adr/002-result-pattern-error-handling.md) | Padrão `Result` (`AppError`) + `safeCall` para tratamento de erros | Aceito |
+| [003](adr/003-jwt-cookie-and-bearer-auth.md) | Autenticação JWT via cookie HttpOnly com fallback `Bearer` | Aceito |
+| [004](adr/004-nutrition-plan-vs-daily-log.md) | Separação entre planejamento (`Diet`) e registro diário (`DietLog`) | Aceito |
+| [005](adr/005-medallion-data-pipeline.md) | Pipeline de dados em camadas Bronze/Silver/Gold via Docker | Aceito |
+| [006](adr/006-layered-api-and-feature-web.md) | API em camadas por módulo e Frontend organizado por features | Aceito |
+| [007](adr/007-hybrid-test-organization.md) | Organização híbrida de testes por nível (unitário, integração/perf e E2E) | Aceito |
