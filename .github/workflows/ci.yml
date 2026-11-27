@@ -74,7 +74,7 @@ jobs:
       - name: Gerar Prisma Client e aplicar migrations
         run: |
           npm run db:generate -w @ate-a-falha/database
-          npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma
+          npm run db:migrate
 
       - name: Testes da API
         run: npm run test -w @ate-a-falha/api -- --run
