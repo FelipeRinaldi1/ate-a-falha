@@ -138,7 +138,7 @@ export class NotificationRepository implements INotificationRepository {
 		const diet = await prisma.diet.findFirst({
 			where: { userId },
 			include: { meals: true },
-			orderBy: { createdAt: 'asc' },
+			orderBy: { createdAt: 'desc' },
 		})
 		return (diet?.meals ?? []).map((meal) => ({ name: meal.name, time: meal.time }))
 	}

@@ -61,6 +61,7 @@ export class DietRepository implements IDietRepository, IDietLogRepository {
 				where: {
 					userId: userId,
 				},
+				orderBy: { createdAt: 'desc' },
 				include: { meals: { include: { foods: { include: { food: true } } } } },
 			})
 		)
