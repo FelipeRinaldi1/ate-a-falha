@@ -36,7 +36,7 @@ export function MetricsEvolutionPage() {
 
 	if (isLoading || !user) {
 		return (
-			<MainLayout title="Evolução Corporal" onBack={() => goBack('/profile')}>
+			<MainLayout title="Evolução Corporal" onBack={() => goBack('/profile')} hideNotifications>
 				<Center style={{ height: '50vh' }}>
 					<Loader size="xl" />
 				</Center>
@@ -46,7 +46,7 @@ export function MetricsEvolutionPage() {
 
 	if (!metrics || metrics.length === 0) {
 		return (
-			<MainLayout title="Evolução Corporal" onBack={() => goBack('/profile')}>
+			<MainLayout title="Evolução Corporal" onBack={() => goBack('/profile')} hideNotifications>
 				<Center style={{ minHeight: '70vh' }}>
 					<Container size="xs">
 						<Stack align="center" gap="md" style={{ textAlign: 'center' }}>
@@ -129,6 +129,7 @@ export function MetricsEvolutionPage() {
 		<MainLayout
 			title="Evolução Corporal"
 			onBack={() => goBack('/profile')}
+			hideNotifications
 			actions={
 				<Button variant="light" size="xs" onClick={() => navigate('/profile/new-metric')}>
 					Registrar Métrica
