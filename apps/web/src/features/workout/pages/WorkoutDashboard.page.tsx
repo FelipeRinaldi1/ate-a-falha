@@ -29,7 +29,7 @@ export function WorkoutDashboardPage() {
 	const [selectedDate, setSelectedDate] = useState<Date>(new Date())
 	const storageKey = user?.id ? `ate-a-falha:completed-workouts:${user.id}` : 'ate-a-falha:completed-workouts'
 
-	const { data: workoutLogs = [] } = useWorkoutLogs()
+	const { data: workoutLogs } = useWorkoutLogs()
 	const createWorkoutLogMutation = useCreateWorkoutLog()
 	const deleteWorkoutLogMutation = useDeleteWorkoutLog()
 
@@ -44,6 +44,7 @@ export function WorkoutDashboardPage() {
 	})
 
 	useEffect(() => {
+		if (!workoutLogs) return
 		const fromServer: Record<string, boolean> = {}
 		for (const log of workoutLogs) {
 			fromServer[log.date] = true
