@@ -194,8 +194,8 @@ export function ProfilePage() {
 									Nenhuma métrica cadastrada
 								</Title>
 								<Text size="sm" c="dimmed" style={{ maxWidth: '320px' }}>
-									Cadastre suas métricas corporais agora para calcular seu IMC, Gasto Metabólico Basal
-									(BMR), e Gasto Metabólico Diário (TDEE).
+									Cadastre suas métricas corporais agora para calcular seu IMC, Taxa Metabólica Basal
+									(TMB) e Gasto Energético Total (GET).
 								</Text>
 								<Button
 									leftSection={<Plus size={16} />}
@@ -328,7 +328,7 @@ export function ProfilePage() {
 											<Group gap="xs">
 												<Flame size={16} color="#FA5252" />
 												<Text size="sm" fw={500}>
-													BMR
+													TMB
 												</Text>
 											</Group>
 											<Text size="sm" fw={700}>
@@ -340,7 +340,7 @@ export function ProfilePage() {
 											<Group gap="xs">
 												<Flame size={16} color="#FF8787" />
 												<Text size="sm" fw={500}>
-													TDEE
+													GET
 												</Text>
 											</Group>
 											<Text size="sm" fw={700} c="red.6">
