@@ -272,6 +272,9 @@ export async function seedDemoUser() {
 			dailyFatGoal: 65,
 			dailyFiberGoal: 32,
 			dailyWaterGoal: 3500,
+			proteinPerKg: 2.3,
+			carbPerKg: 3.8,
+			fatPerKg: 0.8,
 			dailyWater: 2750,
 			isExported: false,
 			userId: user.id,
@@ -347,7 +350,7 @@ export async function seedDemoUser() {
 	console.log('Criando logs diários de refeições e hidratação...')
 	const logDates = [daysAgo(2), daysAgo(1), now]
 	for (const date of logDates) {
-		const normalizedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+		const normalizedDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0))
 		await prisma.dietLog.create({
 			data: {
 				userId: user.id,
@@ -367,7 +370,7 @@ export async function seedDemoUser() {
 							},
 						},
 						{
-							name: 'Almoço',
+							name: 'Almoço Completo',
 							time: '12:30',
 							orderIndex: 1,
 							foods: {
@@ -389,8 +392,8 @@ export async function seedDemoUser() {
 							},
 						},
 						{
-							name: 'Jantar',
-							time: '20:15',
+							name: 'Jantar Pós-Treino',
+							time: '20:00',
 							orderIndex: 3,
 							foods: {
 								create: [
@@ -706,10 +709,32 @@ export async function seedDemoUser() {
 				],
 			},
 		},
+		include: {
+			workouts: true,
+		},
 	})
 	console.log(
 		`Plano de treino criado: ${plan.name} com 3 dias de treino (A, B, C) e 16 exercícios com séries completas.`
 	)
+
+	const formatDateStr = (d: Date) => {
+		const year = d.getFullYear()
+		const month = String(d.getMonth() + 1).padStart(2, '0')
+		const day = String(d.getDate()).padStart(2, '0')
+		return `${year}-${month}-${day}`
+	}
+
+	const workoutLogDates = [daysAgo(3), daysAgo(2), daysAgo(1)]
+	for (let i = 0; i < workoutLogDates.length; i++) {
+		await prisma.workoutLog.create({
+			data: {
+				userId: user.id,
+				workoutId: plan.workouts[i]?.id ?? null,
+				date: formatDateStr(workoutLogDates[i]),
+			},
+		})
+	}
+	console.log(`Criados ${workoutLogDates.length} registros de histórico de treino (WorkoutLog).`)
 
 	// 10. Criação de Notificações do Sistema para o Usuário
 	console.log('Criando notificações de exemplo...')
@@ -779,6 +804,323 @@ export async function seedDemoUser() {
 		})
 	}
 	console.log(`Criadas ${notifications.length} notificações de exemplo.`)
+
+	// 11. Criação do Segundo Usuário Demo para Banca / Testes de Compartilhamento
+	console.log('--- Criando Segundo Usuário Demo (banca@ateafalha.com.br) ---')
+	const bancaEmail = 'banca@ateafalha.com.br'
+	const existingBancaAuth = await prisma.auth.findUnique({
+		where: { email: bancaEmail },
+		include: { user: true },
+	})
+
+	if (existingBancaAuth) {
+		await prisma.user.delete({
+			where: { id: existingBancaAuth.userId },
+		})
+	}
+
+	const bancaUser = await prisma.user.create({
+		data: {
+			name: 'Convidado Banca',
+			birthDate: new Date('1996-08-20'),
+			gender: GENDER.FEMALE,
+			role: ROLE.USER,
+			auth: {
+				create: {
+					email: bancaEmail,
+					password: passwordHash,
+				},
+			},
+		},
+	})
+	console.log(`Segundo usuário criado: ${bancaUser.name} | Email: ${bancaEmail} | Senha: ${demoPasswordPlain}`)
+
+	const bancaMetrics = [
+		{
+			weight: 64.0,
+			height: 165,
+			activityLevel: 1,
+			bodyFat: 24.5,
+			muscleRate: 33.0,
+			bmi: 23.5,
+			bmr: 1364,
+			tdee: 2523,
+			createdAt: daysAgo(30),
+		},
+		{
+			weight: 62.8,
+			height: 165,
+			activityLevel: 1,
+			bodyFat: 23.5,
+			muscleRate: 33.8,
+			bmi: 23.1,
+			bmr: 1352,
+			tdee: 2501,
+			createdAt: daysAgo(15),
+		},
+		{
+			weight: 62.0,
+			height: 165,
+			activityLevel: 1,
+			bodyFat: 22.8,
+			muscleRate: 34.4,
+			bmi: 22.8,
+			bmr: 1344,
+			tdee: 2486,
+			createdAt: now,
+		},
+	]
+
+	for (const metric of bancaMetrics) {
+		await prisma.bodyMetric.create({
+			data: {
+				...metric,
+				userId: bancaUser.id,
+			},
+		})
+	}
+
+	await prisma.diet.create({
+		data: {
+			name: 'Dieta de Manutenção',
+			dailyKcalGoal: 1950,
+			dailyProteinGoal: 124,
+			dailyCarbGoal: 186,
+			dailyFatGoal: 50,
+			dailyFiberGoal: 28,
+			dailyWaterGoal: 2500,
+			proteinPerKg: 2.0,
+			carbPerKg: 3.0,
+			fatPerKg: 0.8,
+			dailyWater: 1800,
+			isExported: false,
+			userId: bancaUser.id,
+			meals: {
+				create: [
+					{
+						name: 'Café da Manhã',
+						time: '08:00',
+						orderIndex: 0,
+						foods: {
+							create: [
+								{ foodId: foodOvo.id, quantity: 100 },
+								{ foodId: foodPao.id, quantity: 50 },
+								{ foodId: foodBanana.id, quantity: 80 },
+							],
+						},
+					},
+					{
+						name: 'Almoço',
+						time: '12:30',
+						orderIndex: 1,
+						foods: {
+							create: [
+								{ foodId: foodArroz.id, quantity: 150 },
+								{ foodId: foodFeijao.id, quantity: 80 },
+								{ foodId: foodFrango.id, quantity: 140 },
+							],
+						},
+					},
+					{
+						name: 'Jantar',
+						time: '19:30',
+						orderIndex: 2,
+						foods: {
+							create: [
+								{ foodId: foodBatataDoce.id, quantity: 150 },
+								{ foodId: foodCarne.id, quantity: 130 },
+							],
+						},
+					},
+				],
+			},
+		},
+	})
+
+	for (const date of [daysAgo(1), now]) {
+		const normalizedDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0))
+		await prisma.dietLog.create({
+			data: {
+				userId: bancaUser.id,
+				date: normalizedDate,
+				waterIntake: 2000,
+				meals: {
+					create: [
+						{
+							name: 'Café da Manhã',
+							time: '08:00',
+							orderIndex: 0,
+							foods: {
+								create: [
+									{ foodId: foodOvo.id, quantity: 100 },
+									{ foodId: foodPao.id, quantity: 50 },
+								],
+							},
+						},
+						{
+							name: 'Almoço',
+							time: '12:30',
+							orderIndex: 1,
+							foods: {
+								create: [
+									{ foodId: foodArroz.id, quantity: 150 },
+									{ foodId: foodFrango.id, quantity: 140 },
+								],
+							},
+						},
+						{
+							name: 'Jantar',
+							time: '19:30',
+							orderIndex: 2,
+							foods: {
+								create: [
+									{ foodId: foodBatataDoce.id, quantity: 150 },
+									{ foodId: foodCarne.id, quantity: 130 },
+								],
+							},
+						},
+					],
+				},
+			},
+		})
+	}
+
+	const bancaPlan = await prisma.plan.create({
+		data: {
+			name: 'Plano AB - Superior e Inferior',
+			isActive: true,
+			goal: 'manutencao',
+			coverExerciseId: exSupino.id,
+			coverImageUrl: exSupino.images[0] || 'Barbell_Bench_Press_-_Medium_Grip/0.jpg',
+			isExported: false,
+			userId: bancaUser.id,
+			workouts: {
+				create: [
+					{
+						name: 'Treino A - Superiores',
+						day: WORKOUT_DAY.A,
+						weekDay: '1',
+						workoutExercises: {
+							create: [
+								{
+									exerciseId: exSupino.id,
+									orderIndex: 0,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 12, weight: 30, restTimeSeconds: 90 },
+											{ setNumber: 2, repetitions: 10, weight: 35, restTimeSeconds: 90 },
+											{ setNumber: 3, repetitions: 10, weight: 35, restTimeSeconds: 90 },
+										],
+									},
+								},
+								{
+									exerciseId: exPuxada.id,
+									orderIndex: 1,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 12, weight: 35, restTimeSeconds: 90 },
+											{ setNumber: 2, repetitions: 12, weight: 40, restTimeSeconds: 90 },
+											{ setNumber: 3, repetitions: 10, weight: 40, restTimeSeconds: 90 },
+										],
+									},
+								},
+								{
+									exerciseId: exDesenv.id,
+									orderIndex: 2,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 12, weight: 10, restTimeSeconds: 60 },
+											{ setNumber: 2, repetitions: 12, weight: 10, restTimeSeconds: 60 },
+											{ setNumber: 3, repetitions: 10, weight: 12, restTimeSeconds: 60 },
+										],
+									},
+								},
+							],
+						},
+					},
+					{
+						name: 'Treino B - Inferiores e Core',
+						day: WORKOUT_DAY.B,
+						weekDay: '3',
+						workoutExercises: {
+							create: [
+								{
+									exerciseId: exAgachamento.id,
+									orderIndex: 0,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 12, weight: 40, restTimeSeconds: 120 },
+											{ setNumber: 2, repetitions: 10, weight: 50, restTimeSeconds: 120 },
+											{ setNumber: 3, repetitions: 10, weight: 50, restTimeSeconds: 120 },
+										],
+									},
+								},
+								{
+									exerciseId: exLegPress.id,
+									orderIndex: 1,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 15, weight: 100, restTimeSeconds: 90 },
+											{ setNumber: 2, repetitions: 12, weight: 120, restTimeSeconds: 90 },
+											{ setNumber: 3, repetitions: 12, weight: 120, restTimeSeconds: 90 },
+										],
+									},
+								},
+								{
+									exerciseId: exAbdominal.id,
+									orderIndex: 2,
+									sets: {
+										create: [
+											{ setNumber: 1, repetitions: 15, weight: 0, restTimeSeconds: 45 },
+											{ setNumber: 2, repetitions: 15, weight: 0, restTimeSeconds: 45 },
+											{ setNumber: 3, repetitions: 15, weight: 0, restTimeSeconds: 45 },
+										],
+									},
+								},
+							],
+						},
+					},
+				],
+			},
+		},
+		include: {
+			workouts: true,
+		},
+	})
+
+	const bancaWorkoutLogDates = [daysAgo(2), daysAgo(1)]
+	for (let i = 0; i < bancaWorkoutLogDates.length; i++) {
+		await prisma.workoutLog.create({
+			data: {
+				userId: bancaUser.id,
+				workoutId: bancaPlan.workouts[i]?.id ?? null,
+				date: formatDateStr(bancaWorkoutLogDates[i]),
+			},
+		})
+	}
+
+	await prisma.notification.createMany({
+		data: [
+			{
+				title: 'Bem-vinda ao Até a Falha',
+				message: 'Seu planejamento de manutenção e Plano AB estão prontos para uso.',
+				type: NOTIFICATION_TYPE.SYSTEM,
+				read: false,
+				link: '/workout',
+				userId: bancaUser.id,
+				createdAt: hoursAgo(3),
+			},
+			{
+				title: 'Treino Concluído',
+				message: 'Você finalizou o Treino B - Inferiores e Core ontem. Bom descanso!',
+				type: NOTIFICATION_TYPE.WORKOUT,
+				read: true,
+				link: '/workout',
+				userId: bancaUser.id,
+				createdAt: daysAgo(1),
+			},
+		],
+	})
 
 	console.log('--- Seed de Usuário Demo Concluído com Sucesso! ---')
 }

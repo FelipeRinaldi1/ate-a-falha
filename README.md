@@ -14,7 +14,7 @@ Plataforma web para acompanhamento completo de **treinos de musculação**, **nu
 
 - **Treinos (`/workout`)**: criação e edição de fichas (`A`–`F`), execução em tempo real de séries/cargas/reps, histórico de sessões (`WorkoutLog`), catálogo de exercícios e compartilhamento via código/QR Code.
 - **Nutrição (`/nutrition`)**: metas calóricas e de macros (inclusive por `g/kg`), diário alimentar diário, ingestão de água, catálogo TACO, criação de alimentos personalizados e compartilhamento de dietas.
-- **Perfil e Métricas (`/profile`)**: cálculo automático de IMC, TMB e TDEE (escala PAL da FAO), histórico de medições e gráficos de evolução corporal.
+- **Perfil e Métricas (`/profile`)**: cálculo automático de IMC, TMB e GET (escala PAL da FAO), histórico de medições e gráficos de evolução corporal.
 - **Notificações**: alertas no aplicativo e lembretes automáticos para refeições planejadas no horário.
 
 ## Estrutura do Monorepo
@@ -64,7 +64,10 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Conta demo criada pelo seed: `demo@ateafalha.com.br` / `Senha123!`.
+Contas demo criadas pelo seed:
+
+- `demo@ateafalha.com.br` / `Senha123!` (Perfil principal — Hipertrofia / Plano ABC)
+- `banca@ateafalha.com.br` / `Senha123!` (Perfil secundário — Manutenção / Plano AB, ideal para testar compartilhamento)
 
 4. **Inicie a API e o Frontend:**
 

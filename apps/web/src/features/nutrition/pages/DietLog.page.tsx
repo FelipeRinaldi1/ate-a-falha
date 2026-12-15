@@ -155,6 +155,19 @@ export function DietLogPage() {
 		},
 	})
 
+	const deleteLoggedMealMutation = useMutation({
+		mutationFn: async (loggedMealId: string) => {
+			setTogglingMealId(loggedMealId)
+			await nutritionApi.deleteMealLog(loggedMealId)
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: NUTRITION_QUERY_KEYS.dietLogs })
+		},
+		onSettled: () => {
+			setTogglingMealId(null)
+		},
+	})
+
 	const getMergedMeals = () => {
 		const targetMealsArr = targetMeals || []
 		const loggedMealsArr = loggedMeals || []
@@ -163,9 +176,9 @@ export function DietLogPage() {
 				key: `logged-${meal.id}`,
 				meal,
 				isTemplate: false,
-				isLogged: false,
-				onToggle: undefined,
-				isToggling: false,
+				isLogged: true,
+				onToggle: () => deleteLoggedMealMutation.mutate(meal.id),
+				isToggling: togglingMealId === meal.id,
 			}))
 		}
 
@@ -219,12 +232,12 @@ export function DietLogPage() {
 				key: `logged-${meal.id}`,
 				meal,
 				isTemplate: false,
-				isLogged: false,
-				onToggle: undefined,
-				isToggling: false,
+				isLogged: true,
+				onToggle: () => deleteLoggedMealMutation.mutate(meal.id),
+				isToggling: togglingMealId === meal.id,
 			}))
 
-		return [...merged, ...remaining]
+		return [...merged, ...remaining].sort((a, b) => a.meal.time.localeCompare(b.meal.time))
 	}
 
 	const displayMeals = getMergedMeals()
